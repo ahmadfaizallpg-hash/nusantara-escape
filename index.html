@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <title>Nusantara Escape | Interactive Travel & Tourism Planner</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Leaflet CSS & JS (Peta Interaktif Gratis) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        amber: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-600 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Navigation Bar -->
+    <nav class="glass-nav fixed top-0 w-full z-40 border-b border-slate-200/70 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16 md:h-20">
+                <a href="#beranda" class="flex items-center gap-2.5 group">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+                        <i data-lucide="compass" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="font-display font-extrabold text-xl tracking-tight text-slate-900">Nusantara<span class="text-emerald-600">Escape</span></span>
+                        <span class="hidden sm:block text-[10px] font-medium text-slate-500 uppercase tracking-wider -mt-1">Interactive Travel Planner</span>
+                    </div>
+                </a>
+
+                <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+                    <a href="#beranda" class="hover:text-emerald-600 transition-colors">Beranda</a>
+                    <a href="#destinasi" class="hover:text-emerald-600 transition-colors">Destinasi</a>
+                    <a href="#paket" class="hover:text-emerald-600 transition-colors">Paket Custom</a>
+                    <a href="#itinerary" class="hover:text-emerald-600 transition-colors flex items-center gap-1.5">
+                        Itinerary
+                        <span id="nav-itinerary-badge" class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                    </a>
+                    <a href="#blog" class="hover:text-emerald-600 transition-colors">Blog</a>
+                </div>
+
+                <div class="hidden md:flex items-center gap-3">
+                    <button onclick="openMyTicketsModal()" class="relative px-4 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-600 text-slate-700 hover:text-emerald-700 text-sm font-semibold transition-all flex items-center gap-2">
+                        <i data-lucide="ticket" class="w-4 h-4"></i>
+                        <span>E-Tiket Saya</span>
+                        <span id="ticket-count-badge" class="hidden bg-amber-500 text-white text-[10px] font-bold w-5 h-5 rounded-full items-center justify-center">0</span>
+                    </button>
+                    <div id="auth-desktop-container">
+                        <button onclick="openAuthModal('login')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm shadow-emerald-600/20 transition-all flex items-center gap-2">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                            <span>Masuk</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 md:hidden">
+                    <button onclick="openMyTicketsModal()" class="relative p-2.5 rounded-xl bg-slate-100 text-slate-700">
+                        <i data-lucide="ticket" class="w-5 h-5"></i>
+                        <span id="mobile-ticket-badge" class="hidden absolute -top-1 -right-1 bg-amber-500 text-white text-[10px] font-bold w-4 h-4 rounded-full items-center justify-center">0</span>
+                    </button>
+                    <button id="mobile-menu-btn" class="p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 focus:outline-none">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-5 space-y-2 shadow-lg">
+            <a href="#beranda" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Beranda</a>
+            <a href="#destinasi" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Katalog Destinasi</a>
+            <a href="#paket" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Paket Destinasi Custom</a>
+            <a href="#itinerary" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Itinerary Planner</a>
+            <a href="#blog" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Artikel & Tips Wisata</a>
+            <div id="auth-mobile-container" class="pt-2 border-t border-slate-100">
+                <button onclick="openAuthModal('login')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center justify-center gap-2">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                    <span>Masuk / Daftar Akun</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 1. BERANDA INTERAKTIF (HERO SECTION) -->
+    <section id="beranda" class="relative pt-24 pb-16 md:pt-32 md:pb-24 overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Padar_Island.jpg?width=1600"
+                 onerror="this.src='https://images.unsplash.com/photo-1516690561799-46d8f74f9abf?auto=format&fit=crop&w=1920&q=80'"
+                 alt="Pesona Pulau Padar & Alam Nusantara"
+                 class="w-full h-full object-cover object-center">
+            <div class="absolute inset-0 bg-gradient-to-b from-slate-900/75 via-slate-900/60 to-slate-50"></div>
+        </div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-medium mb-6">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Platform Perencana Wisata Terpadu #1 di Indonesia</span>
+            </div>
+
+            <h1 class="font-display font-extrabold text-3xl sm:text-5xl lg:text-6xl text-white tracking-tight leading-tight max-w-4xl mx-auto mb-5">
+                Jelajahi Surga Tersembunyi & Susun Liburan Impianmu
+            </h1>
+            <p class="text-slate-200 text-base sm:text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
+                Temukan destinasi <em>hidden gems</em>, atur jadwal perjalanan (<em>itinerary</em>) harian secara interaktif, dan pesan tiket wisata dalam satu genggaman.
+            </p>
+
+            <div class="max-w-4xl mx-auto bg-white p-3 sm:p-4 rounded-2xl shadow-xl border border-slate-100">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                    <div class="sm:col-span-5 flex items-center gap-3 px-3 py-2.5 bg-slate-50 rounded-xl border border-slate-200/80 focus-within:border-emerald-500 focus-within:bg-white transition-all">
+                        <i data-lucide="search" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+                        <input type="text" id="hero-search-input" placeholder="Cari destinasi, pulau, atau kota..."
+                               class="w-full bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none">
+                    </div>
+
+                    <div class="sm:col-span-4 flex items-center gap-3 px-3 py-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                        <i data-lucide="map-pin" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+                        <select id="hero-category-select" class="w-full bg-transparent text-sm text-slate-700 focus:outline-none cursor-pointer">
+                            <option value="Semua">Semua Kategori</option>
+                            <option value="Pantai & Bahari">Pantai & Bahari</option>
+                            <option value="Pegunungan & Alam">Pegunungan & Alam</option>
+                            <option value="Budaya & Sejarah">Budaya & Sejarah</option>
+                            <option value="Hidden Gems">Hidden Gems</option>
+                            <option value="Kuliner & Belanja">Kuliner & Belanja</option>
+                            <option value="Desa Wisata">Desa Wisata</option>
+                            <option value="Edukasi & Keluarga">Edukasi & Keluarga</option>
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-3">
+                        <button onclick="executeQuickSearch()" class="w-full py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-emerald-600/25 transition-all flex items-center justify-center gap-2">
+                            <span>Cari Wisata</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto mt-12">
+                <div class="bg-white/90 backdrop-blur-md p-4 rounded-2xl shadow-sm border border-white">
+                    <div class="font-display font-extrabold text-2xl text-emerald-700">120+</div>
+                    <div class="text-xs font-medium text-slate-600">Destinasi Terkurasi</div>
+                </div>
+                <div class="bg-white/90 backdrop-blur-md p-4 rounded-2xl shadow-sm border border-white">
+                    <div class="font-display font-extrabold text-2xl text-emerald-700">34</div>
+                    <div class="text-xs font-medium text-slate-600">Provinsi Nusantara</div>
+                </div>
+                <div class="bg-white/90 backdrop-blur-md p-4 rounded-2xl shadow-sm border border-white">
+                    <div class="font-display font-extrabold text-2xl text-emerald-700">Smart</div>
+                    <div class="text-xs font-medium text-slate-600">Itinerary Builder</div>
+                </div>
+                <div class="bg-white/90 backdrop-blur-md p-4 rounded-2xl shadow-sm border border-white">
+                    <div class="font-display font-extrabold text-2xl text-emerald-700">Instan</div>
+                    <div class="text-xs font-medium text-slate-600">Simulasi E-Tiket</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. KATALOG & DETAIL DESTINASI -->
+    <section id="destinasi" class="py-16 md:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col gap-5 mb-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <span class="text-emerald-600 font-semibold text-sm uppercase tracking-wider">Eksplorasi Nusantara</span>
+                    <h2 class="font-display font-bold text-2xl sm:text-4xl text-slate-900 mt-1">Katalog Destinasi Pilihan</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mt-2 max-w-2xl">Pilih destinasi favoritmu berdasarkan jenis wisata, lihat peta lokasi, baca ulasan pengunjung, atau pesan tiket masuk secara langsung.</p>
+                </div>
+                <span id="destinations-result-count" class="text-xs sm:text-sm font-semibold text-slate-500 bg-white border border-slate-200 px-3.5 py-2 rounded-xl self-start md:self-auto shrink-0"></span>
+            </div>
+
+            <div class="flex flex-wrap gap-2" id="category-filters">
+                <button data-cat="Semua" class="filter-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-sm transition-all">Semua</button>
+                <button data-cat="Pantai & Bahari" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 hover:bg-emerald-50 border border-slate-200 transition-all">Pantai & Bahari</button>
+                <button data-cat="Pegunungan & Alam" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 hover:bg-emerald-50 border border-slate-200 transition-all">Pegunungan & Alam</button>
+                <button data-cat="Budaya & Sejarah" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 hover:bg-emerald-50 border border-slate-200 transition-all">Budaya & Sejarah</button>
+                <button data-cat="Hidden Gems" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 hover:bg-emerald-50 border border-slate-200 transition-all">Hidden Gems</button>
+                <button data-cat="Kuliner & Belanja" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 hover:bg-emerald-50 border border-slate-200 transition-all">Kuliner & Belanja</button>
+                <button data-cat="Desa Wisata" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 hover:bg-emerald-50 border border-slate-200 transition-all">Desa Wisata</button>
+                <button data-cat="Edukasi & Keluarga" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 hover:bg-emerald-50 border border-slate-200 transition-all">Edukasi & Keluarga</button>
+            </div>
+        </div>
+
+        <div id="destinations-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8"></div>
+    </section>
+
+    <!-- 2B. CUSTOM PAKET DESTINASI OLEH PELANGGAN -->
+    <section id="paket" class="py-16 md:py-20 bg-white border-t border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-2">
+                        <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
+                        <span>Diskon 10% Minimal 3 Destinasi</span>
+                    </span>
+                    <h2 class="font-display font-bold text-2xl sm:text-4xl text-slate-900">Buat Paket Destinasi Sendiri</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mt-2 max-w-2xl">Pilih sendiri destinasi impianmu dalam satu paket liburan, atur jumlah peserta & layanan tambahan, lalu simpan, masukkan ke itinerary, atau pesan langsung via QRIS.</p>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="applyPackagePreset('bali-nusa')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 text-xs font-bold transition-colors">
+                        Preset: Bali & Nusa
+                    </button>
+                    <button type="button" onclick="applyPackagePreset('explore-jawa')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 text-xs font-bold transition-colors">
+                        Preset: Explore Jawa
+                    </button>
+                    <button type="button" onclick="applyPackagePreset('keluarga-kuliner')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 text-xs font-bold transition-colors">
+                        Preset: Keluarga & Kuliner
+                    </button>
+                    <button type="button" onclick="resetPackageBuilder()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-rose-300 hover:text-rose-600 text-slate-500 text-xs font-bold transition-colors">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- Kiri: Pemilih Destinasi -->
+                <div class="lg:col-span-7">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-display font-bold text-base text-slate-900">1. Pilih Destinasi yang Ingin Dikunjungi</h3>
+                        <span id="pkg-selected-count" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">0 destinasi dipilih</span>
+                    </div>
+                    <div id="package-dest-picker" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[540px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- Kanan: Ringkasan & Konfigurasi Paket -->
+                <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-3xl p-6 space-y-5 lg:sticky lg:top-24">
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900 flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-emerald-600"></i>
+                            <span>2. Detail Paket Pilihanmu</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Estimasi harga dihitung otomatis sesuai pilihanmu</p>
+                    </div>
+
+                    <div class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Paket Liburan</label>
+                            <input type="text" id="pkg-name" placeholder="Contoh: Liburan Akhir Tahun Seru"
+                                   class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-emerald-600">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Peserta</label>
+                                <input type="number" id="pkg-people" min="1" max="20" value="2"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-emerald-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Durasi (Hari)</label>
+                                <select id="pkg-days" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-emerald-600">
+                                    <option value="1">1 Hari</option>
+                                    <option value="2">2 Hari 1 Malam</option>
+                                    <option value="3" selected>3 Hari 2 Malam</option>
+                                    <option value="4">4 Hari 3 Malam</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 pt-1">
+                            <span class="block text-xs font-semibold text-slate-700">Layanan Tambahan (Opsional)</span>
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-emerald-400 transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" id="pkg-addon-guide" class="accent-emerald-600 w-4 h-4">
+                                    <div>
+                                        <span class="block text-xs font-bold text-slate-800">Pemandu Wisata Lokal</span>
+                                        <span class="text-[11px] text-slate-500">Rp 150.000 / hari</span>
+                                    </div>
+                                </div>
+                                <i data-lucide="user-round-check" class="w-4 h-4 text-emerald-600"></i>
+                            </label>
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-emerald-400 transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" id="pkg-addon-photo" class="accent-emerald-600 w-4 h-4">
+                                    <div>
+                                        <span class="block text-xs font-bold text-slate-800">Dokumentasi Foto & Video</span>
+                                        <span class="text-[11px] text-slate-500">Rp 200.000 / paket</span>
+                                    </div>
+                                </div>
+                                <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Rincian Harga -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
+                        <div id="pkg-selected-chips" class="flex flex-wrap gap-1.5 pb-2 border-b border-slate-100"></div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>Subtotal Tiket Destinasi</span>
+                            <span id="pkg-subtotal-tickets" class="font-semibold text-slate-800">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>Layanan Tambahan</span>
+                            <span id="pkg-subtotal-addons" class="font-semibold text-slate-800">Rp 0</span>
+                        </div>
+                        <div id="pkg-discount-row" class="hidden justify-between text-emerald-700 font-semibold">
+                            <span>Diskon Paket Bundling (10%)</span>
+                            <span id="pkg-discount-amount">- Rp 0</span>
+                        </div>
+                        <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                            <span class="font-bold text-sm text-slate-900">Total Estimasi Paket</span>
+                            <span id="pkg-total-price" class="font-display font-extrabold text-lg text-emerald-700">Rp 0</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <button type="button" onclick="bookCurrentPackage()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="qr-code" class="w-4 h-4"></i>
+                            <span>Pesan Paket via QRIS</span>
+                        </button>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="saveCurrentPackage()" class="py-2.5 px-3 rounded-xl border border-slate-300 hover:border-emerald-600 bg-white text-slate-700 hover:text-emerald-700 font-bold text-xs transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+                                <span>Simpan Paket</span>
+                            </button>
+                            <button type="button" onclick="addCurrentPackageToItinerary()" class="py-2.5 px-3 rounded-xl border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                                <span>Ke Itinerary</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daftar Paket Tersimpan Milik Pelanggan -->
+            <div class="mt-10 pt-8 border-t border-slate-200">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Paket Custom Tersimpan Milikmu</h3>
+                        <p class="text-xs text-slate-500">Tersimpan otomatis di browser — bisa langsung dipesan atau dimasukkan ke itinerary kapan saja</p>
+                    </div>
+                    <span id="saved-packages-count" class="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-full">0 paket</span>
+                </div>
+                <div id="saved-packages-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. INTERACTIVE ITINERARY PLANNER -->
+    <section id="itinerary" class="py-16 md:py-20 bg-slate-100/80 border-y border-slate-200/80 text-slate-900 relative overflow-hidden">
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold uppercase tracking-wider mb-3">Smart Travel Planner</span>
+                <h2 class="font-display font-bold text-2xl sm:text-4xl text-slate-900">Perencana Itinerary Harian</h2>
+                <p class="text-slate-600 text-sm sm:text-base mt-2">Susun jadwal liburanmu secara mandiri! Tambahkan aktivitas dari katalog destinasi atau buat agenda kustom per hari.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div class="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm">
+                    <h3 class="font-display font-bold text-lg text-slate-900 flex items-center gap-2.5 mb-5">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                        </div>
+                        <span>Tambah Agenda Perjalanan</span>
+                    </h3>
+
+                    <form id="custom-itinerary-form" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Hari Ke-</label>
+                                <select id="itin-day" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-sm focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors">
+                                    <option value="Hari 1">Hari 1</option>
+                                    <option value="Hari 2">Hari 2</option>
+                                    <option value="Hari 3">Hari 3</option>
+                                    <option value="Hari 4">Hari 4</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Waktu</label>
+                                <input type="time" id="itin-time" value="09:00" required
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-sm focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Destinasi / Aktivitas</label>
+                            <input type="text" id="itin-title" placeholder="Contoh: Snorkeling di Gili Trawangan" required
+                                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Estimasi Biaya (Rp)</label>
+                                <input type="number" id="itin-cost" placeholder="150000" min="0" step="5000" value="100000" required
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Singkat</label>
+                                <input type="text" id="itin-note" placeholder="Bawa kamera anti air"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-all flex items-center justify-center gap-2 shadow-sm">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Simpan ke Jadwal</span>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-7 bg-white border border-slate-200/90 text-slate-800 rounded-2xl p-6 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                        <div>
+                            <h3 class="font-display font-bold text-lg text-slate-900">Rencana Perjalananmu</h3>
+                            <p class="text-xs text-slate-500">Tersimpan otomatis di browser perangkat ini</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="text-right">
+                                <span class="block text-[11px] text-slate-500">Total Estimasi Budget</span>
+                                <span id="itinerary-total-cost" class="font-display font-extrabold text-base text-emerald-700">Rp 0</span>
+                            </div>
+                            <button onclick="clearItinerary()" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Reset Jadwal">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 my-4 overflow-x-auto pb-1">
+                        <button onclick="filterItineraryDay('Semua')" class="itin-day-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white">Semua Hari</button>
+                        <button onclick="filterItineraryDay('Hari 1')" class="itin-day-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Hari 1</button>
+                        <button onclick="filterItineraryDay('Hari 2')" class="itin-day-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Hari 2</button>
+                        <button onclick="filterItineraryDay('Hari 3')" class="itin-day-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Hari 3</button>
+                        <button onclick="filterItineraryDay('Hari 4')" class="itin-day-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Hari 4</button>
+                    </div>
+
+                    <div id="itinerary-list" class="space-y-3 max-h-[380px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. ARTIKEL & TIPS WISATA (TRAVEL BLOG) -->
+    <section id="blog" class="py-16 md:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+                <span class="text-emerald-600 font-semibold text-sm uppercase tracking-wider">Inspirasi & Panduan</span>
+                <h2 class="font-display font-bold text-2xl sm:text-4xl text-slate-900 mt-1">Artikel & Tips Wisata</h2>
+            </div>
+            <p class="text-slate-500 text-sm max-w-md">Panduan packing, rekomendasi kuliner lokal, dan cerita perjalanan dari komunitas pelancong Nusantara.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8" id="blog-grid"></div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-300 pt-14 pb-8 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-slate-800">
+                <div class="md:col-span-2">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white">
+                            <i data-lucide="compass" class="w-5 h-5"></i>
+                        </div>
+                        <span class="font-display font-extrabold text-xl text-white">Nusantara<span class="text-emerald-500">Escape</span></span>
+                    </div>
+                    <p class="text-sm text-slate-400 max-w-md leading-relaxed">
+                        Platform web perencanaan wisata interaktif yang dirancang untuk mempermudah wisatawan menemukan destinasi unggulan, menyusun itinerary harian, dan melakukan reservasi tiket secara digital.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="font-display font-bold text-white text-sm uppercase tracking-wider mb-4">Navigasi</h4>
+                    <ul class="space-y-2.5 text-sm text-slate-400">
+                        <li><a href="#beranda" class="hover:text-emerald-400 transition-colors">Beranda</a></li>
+                        <li><a href="#destinasi" class="hover:text-emerald-400 transition-colors">Katalog Destinasi</a></li>
+                        <li><a href="#itinerary" class="hover:text-emerald-400 transition-colors">Itinerary Planner</a></li>
+                        <li><a href="#blog" class="hover:text-emerald-400 transition-colors">Travel Blog</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-display font-bold text-white text-sm uppercase tracking-wider mb-4">Info Proyek Expo</h4>
+                    <ul class="space-y-2.5 text-sm text-slate-400">
+                        <li class="flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-emerald-500"></i> Tugas Akhir Desain Web</li>
+                        <li class="flex items-center gap-2"><i data-lucide="smartphone" class="w-4 h-4 text-emerald-500"></i> Responsive UI/UX</li>
+                        <li class="flex items-center gap-2"><i data-lucide="map" class="w-4 h-4 text-emerald-500"></i> OpenStreetMap Leaflet</li>
+                        <li class="pt-1">
+                            <button type="button" onclick="openAdminDemoShortcut()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                <span>Buka Dashboard Admin (Demo)</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+                <p>&copy; 2026 Nusantara Escape. Dibuat untuk Pameran (Expo) Desain Web.</p>
+                <p>Jelajahi Indonesia dengan Lebih Cerdas.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: DETAIL DESTINASI & PETA LOKASI -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl my-auto relative">
+            <button onclick="closeDetailModal()" class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-md transition-all shadow-md" aria-label="Tutup detail">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div id="detail-modal-scroll" class="overflow-y-auto flex-1">
+                <div class="relative h-56 sm:h-64">
+                    <img id="modal-img" src="" alt="" class="w-full h-full object-cover">
+                    <div class="absolute bottom-4 left-4 flex gap-2">
+                        <span id="modal-category" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-semibold shadow"></span>
+                        <span id="modal-rating" class="px-3 py-1 rounded-full bg-white/95 text-slate-800 text-xs font-bold flex items-center gap-1 shadow"></span>
+                    </div>
+                </div>
+
+                <div class="p-6 sm:p-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 id="modal-title" class="font-display font-extrabold text-2xl text-slate-900"></h3>
+                            <p id="modal-location" class="text-sm text-slate-500 flex items-center gap-1.5 mt-1"></p>
+                        </div>
+                        <div class="sm:text-right">
+                            <span class="text-xs text-slate-400 block">Tiket Masuk / Estimasi</span>
+                            <span id="modal-price" class="font-display font-extrabold text-xl text-emerald-700"></span>
+                        </div>
+                    </div>
+
+                    <p id="modal-desc" class="text-slate-600 text-sm leading-relaxed mb-5"></p>
+
+                    <!-- DETAIL SPOT, AKTIVITAS & FASILITAS -->
+                    <div id="modal-extra-details" class="mb-6 space-y-4">
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3 flex items-center gap-1.5">
+                                <i data-lucide="compass" class="w-4 h-4 text-emerald-600"></i>
+                                <span>Ada Apa Saja di Destinasi Ini?</span>
+                            </h4>
+                            <ul id="modal-highlights" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm text-slate-700"></ul>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5 mb-1">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                    <span>Waktu Terbaik & Jam Kunjungan</span>
+                                </div>
+                                <p id="modal-best-time" class="text-xs text-slate-700 leading-relaxed"></p>
+                            </div>
+                            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 mb-1">
+                                    <i data-lucide="building-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                    <span>Fasilitas Tersedia</span>
+                                </div>
+                                <p id="modal-facilities" class="text-xs text-slate-700 leading-relaxed"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-7">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600"></i>
+                            <span>Lokasi Interaktif</span>
+                        </h4>
+                        <div id="map-container" class="w-full h-48 rounded-2xl border border-slate-200 overflow-hidden"></div>
+                    </div>
+
+                    <!-- ULASAN & KOMENTAR PENGUNJUNG -->
+                    <div class="pt-6 border-t border-slate-200">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h4 class="font-display font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                                <i data-lucide="message-square-text" class="w-5 h-5 text-emerald-600"></i>
+                                <span>Ulasan & Komentar Pengunjung</span>
+                            </h4>
+                            <div class="flex items-center gap-2">
+                                <span id="reviews-avg-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold"></span>
+                                <span id="reviews-count-label" class="text-xs font-medium text-slate-500"></span>
+                            </div>
+                        </div>
+
+                        <form id="review-form" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 mb-5 space-y-3">
+                            <input type="hidden" id="review-dest-id">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <span class="text-xs font-semibold text-slate-700">Beri Rating Destinasi Ini</span>
+                                <div class="flex items-center gap-2">
+                                    <div id="review-star-picker" class="flex items-center gap-1">
+                                        <button type="button" data-star="1" onclick="setReviewRating(1)" class="review-star-btn p-1 rounded-md hover:scale-110 transition-transform" aria-label="1 bintang"><i data-lucide="star" class="w-5 h-5"></i></button>
+                                        <button type="button" data-star="2" onclick="setReviewRating(2)" class="review-star-btn p-1 rounded-md hover:scale-110 transition-transform" aria-label="2 bintang"><i data-lucide="star" class="w-5 h-5"></i></button>
+                                        <button type="button" data-star="3" onclick="setReviewRating(3)" class="review-star-btn p-1 rounded-md hover:scale-110 transition-transform" aria-label="3 bintang"><i data-lucide="star" class="w-5 h-5"></i></button>
+                                        <button type="button" data-star="4" onclick="setReviewRating(4)" class="review-star-btn p-1 rounded-md hover:scale-110 transition-transform" aria-label="4 bintang"><i data-lucide="star" class="w-5 h-5"></i></button>
+                                        <button type="button" data-star="5" onclick="setReviewRating(5)" class="review-star-btn p-1 rounded-md hover:scale-110 transition-transform" aria-label="5 bintang"><i data-lucide="star" class="w-5 h-5"></i></button>
+                                    </div>
+                                    <span id="review-rating-text" class="text-xs font-bold text-amber-600 min-w-[90px] text-right">5/5 Sangat Puas</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                <div class="sm:col-span-5">
+                                    <input type="text" id="review-author" required maxlength="50" placeholder="Nama Anda"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600">
+                                </div>
+                                <div class="sm:col-span-7">
+                                    <input type="text" id="review-comment" required maxlength="300" placeholder="Bagikan pengalaman atau tips berkunjung..."
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600">
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-sm">
+                                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                                    <span>Kirim Ulasan</span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <div id="reviews-list" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 sm:px-8 sm:py-5 border-t border-slate-100 bg-white flex flex-col sm:flex-row gap-3 shrink-0">
+                <button id="modal-add-itin-btn" class="flex-1 py-3 px-4 rounded-xl border-2 border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-bold text-sm transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                    <span>+ Masuk Itinerary</span>
+                </button>
+                <button id="modal-book-btn" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="ticket" class="w-4 h-4"></i>
+                    <span>Pesan Tiket Sekarang</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: SIMULASI BOOKING & PEMBAYARAN QRIS -->
+    <div id="booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 sm:p-7 shadow-2xl my-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+                <div>
+                    <span id="booking-modal-eyebrow" class="text-xs font-bold text-emerald-600 uppercase">Langkah 1 dari 2 • Reservasi</span>
+                    <h3 id="booking-modal-title" class="font-display font-bold text-xl text-slate-900">Pesan Tiket Wisata</h3>
+                </div>
+                <button onclick="closeBookingModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- STEP 1: FORM DATA & METODE BAYAR -->
+            <div id="booking-step-form">
+                <form id="booking-form" class="space-y-4">
+                    <input type="hidden" id="book-dest-id">
+                    <div class="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-100">
+                        <div class="text-xs text-emerald-700 font-medium">Destinasi Pilihan</div>
+                        <div id="book-dest-name" class="font-display font-bold text-base text-slate-900"></div>
+                        <div id="book-dest-price-label" class="text-xs text-slate-600 mt-0.5"></div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Pengunjung</label>
+                        <input type="text" id="book-name" required placeholder="Masukkan nama Anda"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Kunjungan</label>
+                            <input type="date" id="book-date" required
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Tiket</label>
+                            <input type="number" id="book-qty" min="1" max="20" value="2" required
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-2">Metode Pembayaran</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center justify-between p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/40 cursor-pointer payment-option-card" data-method="QRIS">
+                                <div class="flex items-center gap-3">
+                                    <input type="radio" name="book-payment-method" value="QRIS" checked class="accent-emerald-600 w-4 h-4">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-display font-bold text-sm text-slate-900">QRIS</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">Instan</span>
+                                        </div>
+                                        <span class="text-[11px] text-slate-500">GoPay, OVO, DANA, ShopeePay, m-Banking</span>
+                                    </div>
+                                </div>
+                                <i data-lucide="qr-code" class="w-5 h-5 text-emerald-700 shrink-0"></i>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-emerald-400 cursor-pointer payment-option-card" data-method="Virtual Account">
+                                <div class="flex items-center gap-3">
+                                    <input type="radio" name="book-payment-method" value="Virtual Account" class="accent-emerald-600 w-4 h-4">
+                                    <div>
+                                        <div class="font-display font-bold text-sm text-slate-900">Virtual Account Bank</div>
+                                        <span class="text-[11px] text-slate-500">BCA, Mandiri, BRI, BNI (Otomatis)</span>
+                                    </div>
+                                </div>
+                                <i data-lucide="landmark" class="w-5 h-5 text-slate-500 shrink-0"></i>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-emerald-400 cursor-pointer payment-option-card" data-method="Bayar di Lokasi">
+                                <div class="flex items-center gap-3">
+                                    <input type="radio" name="book-payment-method" value="Bayar di Lokasi" class="accent-emerald-600 w-4 h-4">
+                                    <div>
+                                        <div class="font-display font-bold text-sm text-slate-900">Bayar di Lokasi</div>
+                                        <span class="text-[11px] text-slate-500">Bayar tunai/QRIS saat tiba di loket</span>
+                                    </div>
+                                </div>
+                                <i data-lucide="wallet" class="w-5 h-5 text-slate-500 shrink-0"></i>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-sm text-slate-600">Total Pembayaran</span>
+                        <span id="book-total-price" class="font-display font-extrabold text-lg text-emerald-700">Rp 0</span>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2">
+                        <span>Lanjut ke Pembayaran</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- STEP 2: LAYAR PEMBAYARAN QRIS / VA SIMULASI -->
+            <div id="booking-step-payment" class="hidden space-y-4">
+                <div class="flex items-center justify-between text-xs bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-2.5 rounded-xl">
+                    <span class="font-semibold flex items-center gap-1.5">
+                        <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
+                        <span>Selesaikan pembayaran dalam</span>
+                    </span>
+                    <span id="payment-countdown" class="font-mono font-extrabold text-sm text-amber-900">15:00</span>
+                </div>
+
+                <!-- Ringkasan Tagihan -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <div id="pay-invoice-code" class="text-[11px] font-bold text-slate-500 uppercase tracking-wider"></div>
+                        <div id="pay-summary-dest" class="font-display font-bold text-sm text-slate-900"></div>
+                        <div id="pay-summary-meta" class="text-xs text-slate-500"></div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-400 block uppercase font-semibold">Total Bayar</span>
+                        <span id="pay-summary-total" class="font-display font-extrabold text-base text-emerald-700"></span>
+                    </div>
+                </div>
+
+                <!-- Panel QRIS -->
+                <div id="payment-panel-qris" class="bg-white border-2 border-slate-200 rounded-2xl p-4 text-center space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <div class="text-left">
+                            <span class="font-display font-extrabold text-lg tracking-tight text-slate-900">QRIS</span>
+                            <span class="block text-[10px] text-slate-400 -mt-1">QR Code Indonesian Standard</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-xs font-bold text-slate-800">NUSANTARA ESCAPE ID</span>
+                            <span class="block text-[10px] font-mono text-slate-400">NMID: ID1026045891234</span>
+                        </div>
+                    </div>
+
+                    <div class="inline-flex flex-col items-center justify-center p-3 bg-white rounded-2xl border border-slate-200 shadow-inner">
+                        <div id="qris-svg-container" class="w-44 h-44 flex items-center justify-center"></div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold text-slate-600">
+                        <span class="px-2 py-0.5 rounded bg-slate-100">GoPay</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-100">OVO</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-100">DANA</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-100">ShopeePay</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-100">m-Banking</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Mode Simulasi Expo: scan atau klik tombol konfirmasi di bawah untuk menerbitkan E-Tiket secara instan.</p>
+                </div>
+
+                <!-- Panel Virtual Account -->
+                <div id="payment-panel-va" class="hidden bg-white border-2 border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">Bank Mandiri / BCA Virtual Account</span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">Verifikasi Otomatis</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block">Nomor Virtual Account</span>
+                            <span id="pay-va-number" class="font-mono font-extrabold text-base text-slate-900 tracking-wider">8808 2026 1945 001</span>
+                        </div>
+                        <button type="button" onclick="copyVirtualAccount()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-600 text-xs font-bold text-emerald-700 transition-colors">
+                            Salin
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Mode Simulasi Expo: klik tombol konfirmasi di bawah untuk menyelesaikan pembayaran simulasi.</p>
+                </div>
+
+                <!-- Panel Bayar di Lokasi -->
+                <div id="payment-panel-onsite" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-2 text-center">
+                    <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                        <i data-lucide="store" class="w-5 h-5"></i>
+                    </div>
+                    <h4 class="font-display font-bold text-sm text-slate-900">Pembayaran di Loket Wisata</h4>
+                    <p class="text-xs text-slate-600">E-Tiket reservasi akan langsung diterbitkan. Tunjukkan kode booking saat tiba dan lakukan pembayaran di loket masuk.</p>
+                </div>
+
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" onclick="backToBookingForm()" class="px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm transition-all">
+                        Kembali
+                    </button>
+                    <button type="button" id="confirm-payment-btn" onclick="confirmSimulatedPayment()" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>Simulasi Bayar & Terbitkan E-Tiket</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: DAFTAR E-TIKET SAYA -->
+    <div id="mytickets-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl my-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="ticket" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">E-Tiket & Reservasi Saya</h3>
+                        <p class="text-xs text-slate-500">Tunjukkan kode booking di pintu masuk wisata</p>
+                    </div>
+                </div>
+                <button onclick="closeMyTicketsModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="tickets-list-container" class="space-y-3 max-h-[400px] overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: BACA ARTIKEL BLOG -->
+    <div id="blog-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto">
+            <div class="relative h-56">
+                <img id="blog-modal-img" src="" alt="" class="w-full h-full object-cover">
+                <button onclick="closeBlogModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 sm:p-8">
+                <span id="blog-modal-tag" class="text-xs font-bold text-emerald-600 uppercase tracking-wider"></span>
+                <h3 id="blog-modal-title" class="font-display font-extrabold text-2xl text-slate-900 mt-1 mb-3"></h3>
+                <p id="blog-modal-content" class="text-slate-600 text-sm leading-relaxed space-y-3"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: LOGIN & REGISTRASI AKUN -->
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl my-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <i data-lucide="user-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="auth-modal-title" class="font-display font-bold text-xl text-slate-900">Masuk ke Akun</h3>
+                        <p id="auth-modal-subtitle" class="text-xs text-slate-500">Simpan rencana perjalanan & kelola E-Tiket</p>
+                    </div>
+                </div>
+                <button onclick="closeAuthModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl mb-5">
+                <button type="button" id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm transition-all">
+                    Masuk
+                </button>
+                <button type="button" id="tab-register-btn" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition-all">
+                    Daftar Baru
+                </button>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <div id="auth-name-field" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="auth-name" placeholder="Contoh: Budi Santoso"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Email</label>
+                    <input type="email" id="auth-email" required placeholder="nama@email.com"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi</label>
+                    <input type="password" id="auth-password" required placeholder="Minimal 6 karakter" minlength="6"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600">
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition-all">
+                    Masuk Sekarang
+                </button>
+
+                <div class="relative my-3">
+                    <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+                    <div class="relative flex justify-center text-xs"><span class="px-2 bg-white text-slate-400">atau demo cepat expo</span></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button type="button" onclick="loginDemoAccount()" class="w-full py-2.5 px-3 rounded-xl border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50/50 text-slate-700 font-semibold text-xs transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                        <span>Akun Demo Traveler</span>
+                    </button>
+                    <button type="button" onclick="loginAdminAccount()" class="w-full py-2.5 px-3 rounded-xl border border-slate-900 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Masuk Admin Demo</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 6: MINI DASHBOARD ADMIN -->
+    <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl my-auto">
+            <!-- Header Admin -->
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-4 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-display font-bold text-lg text-white">Dashboard Admin Nusantara Escape</h3>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold uppercase">Mode Demo</span>
+                        </div>
+                        <p class="text-xs text-slate-400">Kelola katalog destinasi, pantau transaksi QRIS/E-Tiket, dan moderasi ulasan pengunjung</p>
+                    </div>
+                </div>
+                <button onclick="closeAdminModal()" class="p-2 rounded-full hover:bg-white/10 text-slate-300 hover:text-white transition-colors" aria-label="Tutup dashboard admin">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Konten Scrollable -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6 bg-slate-50">
+                <!-- 4 Kartu Statistik -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                        <div class="flex items-center justify-between text-slate-400 mb-1">
+                            <span class="text-xs font-semibold text-slate-500">Total Destinasi</span>
+                            <i data-lucide="map-pinned" class="w-4 h-4 text-emerald-600"></i>
+                        </div>
+                        <div id="admin-stat-dest" class="font-display font-extrabold text-2xl text-slate-900">0</div>
+                        <span class="text-[11px] text-slate-400">7 kategori aktif</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                        <div class="flex items-center justify-between text-slate-400 mb-1">
+                            <span class="text-xs font-semibold text-slate-500">E-Tiket Terbit</span>
+                            <i data-lucide="ticket" class="w-4 h-4 text-amber-500"></i>
+                        </div>
+                        <div id="admin-stat-tickets" class="font-display font-extrabold text-2xl text-slate-900">0</div>
+                        <span class="text-[11px] text-slate-400">Reservasi masuk</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                        <div class="flex items-center justify-between text-slate-400 mb-1">
+                            <span class="text-xs font-semibold text-slate-500">Total Pendapatan</span>
+                            <i data-lucide="banknote" class="w-4 h-4 text-emerald-600"></i>
+                        </div>
+                        <div id="admin-stat-revenue" class="font-display font-extrabold text-xl sm:text-2xl text-emerald-700 truncate">Rp 0</div>
+                        <span class="text-[11px] text-slate-400">Simulasi transaksi</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                        <div class="flex items-center justify-between text-slate-400 mb-1">
+                            <span class="text-xs font-semibold text-slate-500">Ulasan & Paket</span>
+                            <i data-lucide="message-square-text" class="w-4 h-4 text-sky-600"></i>
+                        </div>
+                        <div id="admin-stat-community" class="font-display font-extrabold text-2xl text-slate-900">0</div>
+                        <span class="text-[11px] text-slate-400">Ulasan + paket custom</span>
+                    </div>
+                </div>
+
+                <!-- Navigasi Tab Admin -->
+                <div class="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-slate-200">
+                    <button type="button" onclick="switchAdminTab('destinasi')" id="admin-tab-btn-destinasi" class="admin-tab-btn flex-1 min-w-[130px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="map" class="w-4 h-4"></i>
+                        <span>Kelola Destinasi</span>
+                    </button>
+                    <button type="button" onclick="switchAdminTab('transaksi')" id="admin-tab-btn-transaksi" class="admin-tab-btn flex-1 min-w-[130px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="receipt" class="w-4 h-4"></i>
+                        <span>Transaksi & E-Tiket</span>
+                    </button>
+                    <button type="button" onclick="switchAdminTab('ulasan')" id="admin-tab-btn-ulasan" class="admin-tab-btn flex-1 min-w-[130px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="star" class="w-4 h-4"></i>
+                        <span>Moderasi Ulasan</span>
+                    </button>
+                </div>
+
+                <!-- TAB 1: KELOLA DESTINASI -->
+                <div id="admin-panel-destinasi" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200">
+                        <h4 class="font-display font-bold text-base text-slate-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>
+                            <span>Tambah Destinasi Baru</span>
+                        </h4>
+                        <form id="admin-add-dest-form" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Destinasi</label>
+                                <input type="text" id="admin-dest-name" required placeholder="Contoh: Danau Toba & Samosir"
+                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lokasi</label>
+                                    <input type="text" id="admin-dest-location" required placeholder="Sumatera Utara"
+                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Tiket (Rp)</label>
+                                    <input type="number" id="admin-dest-price" required min="0" step="5000" value="75000"
+                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Wisata</label>
+                                <select id="admin-dest-category" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                                    <option value="Pantai & Bahari">Pantai & Bahari</option>
+                                    <option value="Pegunungan & Alam">Pegunungan & Alam</option>
+                                    <option value="Budaya & Sejarah">Budaya & Sejarah</option>
+                                    <option value="Hidden Gems">Hidden Gems</option>
+                                    <option value="Kuliner & Belanja">Kuliner & Belanja</option>
+                                    <option value="Desa Wisata">Desa Wisata</option>
+                                    <option value="Edukasi & Keluarga">Edukasi & Keluarga</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">URL Gambar (Opsional)</label>
+                                <input type="url" id="admin-dest-image" placeholder="Kosongkan untuk gambar default otomatis"
+                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Singkat</label>
+                                <textarea id="admin-dest-desc" required rows="2" placeholder="Ceritakan daya tarik utama destinasi ini..."
+                                          class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition-all shadow-sm">
+                                + Publikasikan ke Katalog
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-display font-bold text-base text-slate-900">Daftar Destinasi Aktif</h4>
+                            <span id="admin-dest-table-count" class="text-xs font-semibold text-slate-500">0 item</span>
+                        </div>
+                        <div id="admin-dest-list" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: TRANSAKSI & E-TIKET -->
+                <div id="admin-panel-transaksi" class="hidden bg-white p-5 rounded-2xl border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h4 class="font-display font-bold text-base text-slate-900">Daftar Transaksi & E-Tiket Masuk</h4>
+                            <p class="text-xs text-slate-500">Konfirmasi pembayaran di loket atau kelola pesanan simulasi</p>
+                        </div>
+                        <span id="admin-tx-count" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">0 transaksi</span>
+                    </div>
+                    <div id="admin-tx-list" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- TAB 3: MODERASI ULASAN -->
+                <div id="admin-panel-ulasan" class="hidden bg-white p-5 rounded-2xl border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h4 class="font-display font-bold text-base text-slate-900">Moderasi Ulasan Pengunjung</h4>
+                            <p class="text-xs text-slate-500">Pantau komentar baru yang dikirim pengunjung di halaman detail destinasi</p>
+                        </div>
+                        <span id="admin-rev-count" class="text-xs font-bold text-sky-700 bg-sky-50 px-3 py-1 rounded-full">0 ulasan baru</span>
+                    </div>
+                    <div id="admin-rev-list" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

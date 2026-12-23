@@ -1,0 +1,22 @@
+Daftar Pertanyaan & Saran
+Tegar: Apakah tombol login sudah berfungsi?
+
+Dian: Apakah tampilan website sudah responsif (menyesuaikan layar desktop dan mobile)?
+
+Ridho: Apa keunggulan atau perbedaan aplikasi ini dibandingkan platform wisata lainnya seperti Tiket.com, Traveloka, dan sejenisnya?
+
+Al: Menyarankan penambahan tampilan khusus admin pada dashboard.
+
+Danu: Menyarankan penambahan fitur ulasan atau kolom komentar dari pengguna.
+
+Pras: Menyarankan penambahan kategori berdasarkan jenis destinasi wisata.
+
+Riski: Menanyakan atau menyarankan rencana integrasi payment gateway ke depannya, seperti QRIS.
+
+Tegas: Menanyakan rencana pengembangan website ini ke depannya (serta saran penambahan pembahasannya di dalam bab laporan).
+
+Tambahan Saran: Menambahkan fitur pemilihan/pengisian paket destinasi yang dapat diisi langsung oleh pelanggan.
+
+Jika bagian "di lama bab nya" yang kamu maksud adalah "di laman webnya" atau "tambahkan fitur paket destinasi..." adalah kelanjutan dari saran Tegas, kamu bisa langsung gabungkan menjadi satu poin seperti ini:
+
+Tegas: Jika website ini dikembangkan lagi, apa rencana ke depannya? Sebaiknya ditambahkan pembahasannya di laporan, serta tambahkan fitur paket destinasi yang dapat diisi oleh pelanggan.
